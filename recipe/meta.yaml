@@ -42,8 +42,14 @@ requirements:
     - vcomp14      # [win]
     - ninja
   host:
-    - cccl   # [cuda_compiler_version != "None"]
-    - nccl   # [linux and cuda_compiler_version != "None"]
+    ######################################################################
+    # Exclude CCCL 3.5 to workaround compilation errors.                 #
+    # This should be removed with the next XGBoost release.              #
+    #                                                                    #
+    # xref: https://github.com/conda-forge/xgboost-feedstock/issues/313  #
+    ######################################################################
+    - cccl >=3.0.0,<3.5.0a0  # [cuda_compiler_version != "None"]
+    - nccl                   # [linux and cuda_compiler_version != "None"]
 
 outputs:
   - name: libxgboost
