@@ -35,7 +35,7 @@ requirements:
     - {{ compiler('m2w64_cxx') }}      # [win]
     - {{ stdlib('c') }}
     - {{ stdlib('m2w64_c') }}          # [win]
-    - m2-sed                           # [win]
+    - {{ posix }}sed                   # [win]
     - cmake
     - llvm-openmp  # [osx]
     - libgomp      # [linux]
@@ -175,9 +175,9 @@ outputs:
         - {{ stdlib('m2w64_c') }}          # [win]
         - llvm-openmp                      # [osx]
         - libgomp                          # [linux or win]
-        - m2-coreutils                     # [win]
-        - m2-filesystem                    # [win]
-        - m2-findutils                     # [win]
+        - {{ posix }}coreutils             # [win]
+        - {{ posix }}filesystem            # [win]
+        - {{ posix }}findutils             # [win]
         - {{ posix }}bash                  # [win]
         - {{ posix }}make
         - cross-r-base {{ r_base }}        # [build_platform != target_platform]
