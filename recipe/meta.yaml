@@ -109,7 +109,10 @@ outputs:
         - python {{ python_min }}
         - scikit-build-core >=0.11.0
         - packaging >=21.3
-        - pip
+        # Exclude `pip` version `26.2.2`, which has `distlib` version `0.4.2`
+        # that has a path escaping bug
+        # https://github.com/conda-forge/xgboost-feedstock/pull/311#issuecomment-7360755985
+        - pip !=26.2.2
       run:
         - {{ pin_subpackage('libxgboost', max_pin='x.x.x') }}
         - libxgboost * {{ string_prefix }}_h*_{{ PKG_BUILDNUM }}
@@ -121,7 +124,10 @@ outputs:
     test:
       requires:
         - python {{ python_min }}
-        - pip
+        # Exclude `pip` version `26.2.2`, which has `distlib` version `0.4.2`
+        # that has a path escaping bug
+        # https://github.com/conda-forge/xgboost-feedstock/pull/311#issuecomment-7360755985
+        - pip !=26.2.2
       imports:
         - xgboost
       commands:
