@@ -1,8 +1,5 @@
 @echo on
 
-sed -i.bak "s@\"objdump\"@\"%OBJDUMP%\"@g" R-package\inst\make-r-def.R
-if errorlevel 1 exit 1
-
 set XGB_CMAKE_ARGS=""
 if not "%cuda_compiler_version%" == "None" (
     set "XGB_CMAKE_ARGS=-DUSE_CUDA:BOOL=ON"
