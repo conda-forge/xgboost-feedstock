@@ -1,5 +1,5 @@
 {% set version = "3.4.2" %}
-{% set build_number = 1 %}
+{% set build_number = 3 %}
 {% set python_min = "3.11" %}
 {% set posix = 'm2-' if win else '' %}
 
@@ -35,15 +35,20 @@ requirements:
     - {{ compiler('m2w64_cxx') }}      # [win]
     - {{ stdlib('c') }}
     - {{ stdlib('m2w64_c') }}          # [win]
-    - m2-sed                           # [win]
     - cmake
     - llvm-openmp  # [osx]
     - libgomp      # [linux]
     - vcomp14      # [win]
     - ninja
   host:
-    - cccl   # [cuda_compiler_version != "None"]
-    - nccl   # [linux and cuda_compiler_version != "None"]
+    ######################################################################
+    # Exclude CCCL 3.5 to workaround compilation errors.                 #
+    # This should be removed with the next XGBoost release.              #
+    #                                                                    #
+    # xref: https://github.com/conda-forge/xgboost-feedstock/issues/313  #
+    ######################################################################
+    - cccl >=3.0.0,<3.5.0a0  # [cuda_compiler_version != "None"]
+    - nccl                   # [linux and cuda_compiler_version != "None"]
 
 outputs:
   - name: libxgboost
@@ -105,7 +110,10 @@ outputs:
         - python {{ python_min }}
         - scikit-build-core >=0.11.0
         - packaging >=21.3
-        - pip
+        # Exclude `pip` version `26.2.2`, which has `distlib` version `0.4.2`
+        # that has a path escaping bug
+        # https://github.com/conda-forge/xgboost-feedstock/pull/311#issuecomment-7360755985
+        - pip !=26.2.2
       run:
         - {{ pin_subpackage('libxgboost', max_pin='x.x.x') }}
         - libxgboost * {{ string_prefix }}_h*_{{ PKG_BUILDNUM }}
@@ -117,7 +125,10 @@ outputs:
     test:
       requires:
         - python {{ python_min }}
-        - pip
+        # Exclude `pip` version `26.2.2`, which has `distlib` version `0.4.2`
+        # that has a path escaping bug
+        # https://github.com/conda-forge/xgboost-feedstock/pull/311#issuecomment-7360755985
+        - pip !=26.2.2
       imports:
         - xgboost
       commands:
@@ -165,8 +176,12 @@ outputs:
         - {{ stdlib('m2w64_c') }}          # [win]
         - llvm-openmp                      # [osx]
         - libgomp                          # [linux or win]
+        - {{ posix }}coreutils             # [win]
+        - {{ posix }}filesystem            # [win]
+        - {{ posix }}findutils             # [win]
         - {{ posix }}bash                  # [win]
         - {{ posix }}make
+        - {{ posix }}sed                   # [win]
         - cross-r-base {{ r_base }}        # [build_platform != target_platform]
         - r-base                           # [build_platform != target_platform]
         - r-matrix                         # [build_platform != target_platform]
