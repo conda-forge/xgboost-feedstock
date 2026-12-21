@@ -1,15 +1,14 @@
 #!/bin/bash
+set -eu
 
+cmake --install build-target
 
-pushd build-target
-
-    cmake --install .
-
-    rm -fv "${PREFIX}/lib/libdmlc.a"
-    rm -rfv "${PREFIX}/include/dmlc"
-    rm -rfv "${PREFIX}/lib/cmake/dmlc"
-    rm -fv "${LIBRARY_PREFIX}/mingw-w64/lib/dmlc.lib"
-    rm -rfv "${LIBRARY_PREFIX}/mingw-w64/lib/cmake/dmlc"
-    rm -rfv "${LIBRARY_PREFIX}/mingw-w64/include/dmlc"
-
-popd
+# The bundled dmlc-core also registers install rules.
+if [[ ${target_platform} == win-* ]]; then
+    install_prefix="${LIBRARY_PREFIX}/mingw-w64"
+    rm -f "${install_prefix}/lib/dmlc.lib"
+else
+    install_prefix="${PREFIX}"
+    rm -f "${install_prefix}/lib/libdmlc.a"
+fi
+rm -rf "${install_prefix}/include/dmlc" "${install_prefix}/lib/cmake/dmlc"

@@ -1,10 +1,12 @@
 #!/bin/bash
+set -e
 
+cd "${SRC_DIR}/R-package"
 
-pushd ${SRC_DIR}/R-package
+# The R package compiles its own native library.
+if [[ ${target_platform} == linux-* && ${cuda_compiler_version:-None} != "None" ]]; then
+    export XGBOOST_USE_CUDA=ON
+fi
 
-    sed -i.bak "s@\"objdump\"@\"%OBJDUMP%\"@g" inst/make-r-def.R
-
-    ${R} CMD INSTALL --preclean --build . ${R_ARGS}
-
-popd
+export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-${CPU_COUNT}}"
+"${R}" CMD INSTALL --preclean --build . ${R_ARGS}
