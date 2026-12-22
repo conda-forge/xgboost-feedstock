@@ -167,6 +167,7 @@ outputs:
         - {{ stdlib('c') }}                # [unix]
         - {{ stdlib('m2w64_c') }}          # [win]
         - {{ compiler('cuda') }}           # [linux and cuda_compiler_version != "None"]
+        - ccache                           # [linux and cuda_compiler_version != "None"]
         - cmake >=3.18
         - libgomp                          # [linux or win]
         - {{ posix }}coreutils             # [win]
