@@ -1,6 +1,6 @@
 @echo on
 
-set XGB_CMAKE_ARGS=""
+set "XGB_CMAKE_ARGS="
 if not "%cuda_compiler_version%" == "None" (
     set "XGB_CMAKE_ARGS=-DUSE_CUDA:BOOL=ON"
 )
@@ -16,7 +16,6 @@ if errorlevel 1 exit 1
           -DCMAKE_BUILD_TYPE:STRING="Release" ^
           -DCMAKE_INSTALL_PREFIX:PATH="%LIBRARY_PREFIX%\mingw-w64" ^
           -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON ^
-          -DR_LIB:BOOL=OFF ^
           "%SRC_DIR%"
     if errorlevel 1 exit 1
     cmake --build .

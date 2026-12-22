@@ -1,6 +1,6 @@
-{% set version = "3.4.2" %}
-{% set build_number = 3 %}
-{% set python_min = "3.11" %}
+{% set version = "3.5.0" %}
+{% set build_number = 0 %}
+{% set python_min = "3.12" %}
 {% set posix = 'm2-' if win else '' %}
 
 {% set string_prefix = "cuda" ~ (cuda_compiler_version | replace('.', '')) if (cuda_compiler_version or "None") != "None" else "cpu" %}
@@ -11,10 +11,7 @@ package:
 
 source:
   url: https://github.com/dmlc/xgboost/releases/download/v{{ version }}/xgboost-src-{{ version }}.tar.gz
-  sha256: d7de76bdaf48e9e0bc84b27c0c42f15f3d831e624d102d6c019bab7027b3cabd
-  patches:
-    # xgboost patches
-    - patches/0001-Enable-latest-libcxx-on-MacOS.patch                # [osx]
+  sha256: f49f05cfdc90b35fcce43fc9ad5447cdff5e46dc732800ab4b07a0bfe7352e6d
 
 build:
   number: {{ build_number }}
@@ -36,19 +33,12 @@ requirements:
     - {{ stdlib('c') }}
     - {{ stdlib('m2w64_c') }}          # [win]
     - cmake
-    - llvm-openmp  # [osx]
     - libgomp      # [linux]
     - vcomp14      # [win]
     - ninja
   host:
-    ######################################################################
-    # Exclude CCCL 3.5 to workaround compilation errors.                 #
-    # This should be removed with the next XGBoost release.              #
-    #                                                                    #
-    # xref: https://github.com/conda-forge/xgboost-feedstock/issues/313  #
-    ######################################################################
-    - cccl >=3.0.0,<3.5.0a0  # [cuda_compiler_version != "None"]
-    - nccl                   # [linux and cuda_compiler_version != "None"]
+    - cccl >=3.0.0  # [cuda_compiler_version != "None"]
+    - nccl          # [linux and cuda_compiler_version != "None"]
 
 outputs:
   - name: libxgboost
@@ -67,7 +57,6 @@ outputs:
         - {{ stdlib('c') }}
         - cmake
         - ninja
-        - llvm-openmp  # [osx]
         - libgomp      # [linux]
         - vcomp14      # [win]
       host:
@@ -118,11 +107,11 @@ outputs:
         - python >={{ python_min }}
         - numpy
         - scipy
-        - scikit-learn
         - __cuda        # [cuda_compiler_version != "None"]
     test:
       requires:
         - python {{ python_min }}
+        - scikit-learn
         # Exclude `pip` version `26.2.2`, which has `distlib` version `0.4.2`
         # that has a path escaping bug
         # https://github.com/conda-forge/xgboost-feedstock/pull/311#issuecomment-7360755985
@@ -157,7 +146,12 @@ outputs:
     script: >-
       {{ "install-r-xgboost.sh" if not win else "install-win-wrapper.bat" }}
     build:
+      # Upstream supports CUDA for R only on Linux.
+      skip: true  # [win and cuda_compiler_version != "None"]
       string: {{ string_prefix }}_r{{ r_base | replace('.', '') }}h{{ PKG_HASH }}_{{ PKG_BUILDNUM }}
+      # Match libxgboost's CUDA major-version compatibility.
+      ignore_run_exports_from:    # [linux and cuda_compiler_version != "None"]
+        - {{ compiler('cuda') }}  # [linux and cuda_compiler_version != "None"]
       missing_dso_whitelist:
         # Conda-build raises the missing `R.dll` linkage erroneously.
         # xref: https://github.com/conda/conda-build/pull/4786
@@ -172,7 +166,9 @@ outputs:
         - {{ compiler('m2w64_cxx') }}      # [win]
         - {{ stdlib('c') }}                # [unix]
         - {{ stdlib('m2w64_c') }}          # [win]
-        - llvm-openmp                      # [osx]
+        - {{ compiler('cuda') }}           # [linux and cuda_compiler_version != "None"]
+        - ccache                           # [linux and cuda_compiler_version != "None"]
+        - cmake >=3.18
         - libgomp                          # [linux or win]
         - {{ posix }}coreutils             # [win]
         - {{ posix }}filesystem            # [win]
@@ -184,29 +180,25 @@ outputs:
         - r-base                           # [build_platform != target_platform]
         - r-matrix                         # [build_platform != target_platform]
         - r-data.table                     # [build_platform != target_platform]
-        - r-magrittr                       # [build_platform != target_platform]
         - r-jsonlite                       # [build_platform != target_platform]
         - r-knitr                          # [build_platform != target_platform]
       host:
-        - {{ pin_subpackage('libxgboost', max_pin='x.x.x') }}
-        - libgomp                                                 # [win]
-        - libxgboost * {{ string_prefix }}_h*_{{ PKG_BUILDNUM }}
+        - cuda-version {{ cuda_compiler_version }}  # [linux and cuda_compiler_version != "None"]
+        - cccl >=3.0.0                              # [linux and cuda_compiler_version != "None"]
+        - libgomp                                   # [win]
         - r-base
         - r-matrix
         - r-data.table
-        - r-magrittr
         - r-jsonlite
         - r-knitr
       run:
-        - {{ pin_subpackage('libxgboost', max_pin='x.x.x') }}
-        - libgomp                                                  # [win]
-        - libxgboost * {{ string_prefix }}_h*_{{ PKG_BUILDNUM }}
+        - libgomp  # [win]
         - r-base
         - r-matrix
         - r-data.table
-        - r-magrittr
         - r-jsonlite
-        - __cuda  # [cuda_compiler_version != "None"]
+        - __cuda                                             # [linux and cuda_compiler_version != "None"]
+        - {{ pin_compatible("cuda-version", min_pin="x") }}  # [linux and cuda_compiler_version != "None"]
     test:
       requires:
         - r-base
